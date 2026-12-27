@@ -1,5 +1,227 @@
 @import "tailwindcss";
 
+/* Colors follow the system theme, or data-theme on <html> once the visitor picks one.
+   --accent-base is siteConfig.accentColor, set in index.astro. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f6f8fc, #080d1a);
+  --ink: light-dark(#111827, #f3f6ff);
+  --ink-2: light-dark(#3f4856, #c3cee9);
+  --ink-3: light-dark(#5f6776, #a3b1d4);
+  --ink-on-glass: light-dark(#374151, #dbe4fb);
+  --accent: light-dark(var(--accent-base), oklch(from var(--accent-base) 0.815 0.093 h));
+  --accent-strong: light-dark(color-mix(in srgb, var(--accent-base) 58%, black), color-mix(in srgb, var(--accent-base) 18%, white));
+  --mark: light-dark(var(--accent-base), oklch(from var(--accent-base) 0.63 0.2 h));
+  --panel: light-dark(rgb(255 255 255 / 0.82), rgb(17 26 48 / 0.82));
+  --line: light-dark(#dfe5ef, #26324f);
+  --pill: light-dark(#e9edf5, #18223c);
+  --chip: light-dark(#111827, #dfe7ff);
+  --chip-ink: light-dark(#ffffff, #080d1a);
+  --footer: light-dark(rgb(241 245 252 / 0.72), rgb(11 17 32 / 0.8));
+
+  /* Background: still color fields, plus one light that follows the pointer */
+  --field-main: light-dark(color-mix(in srgb, var(--accent-base) 22%, transparent), color-mix(in srgb, var(--mark) 24%, transparent));
+  --field-cyan: rgb(14 165 233 / 0.13);
+  --field-violet: rgb(99 102 241 / 0.1);
+  --light-core: light-dark(color-mix(in srgb, var(--accent-base) 28%, transparent), color-mix(in srgb, var(--mark) 36%, transparent));
+  --light-mid: rgb(14 165 233 / 0.21);
+  --grid-line: light-dark(rgb(15 23 42 / 0.065), rgb(148 163 184 / 0.085));
+  --grid-lit: light-dark(color-mix(in srgb, var(--accent-base) 24%, transparent), rgb(147 197 253 / 0.2));
+
+  /* Glass */
+  --g-fill: light-dark(rgb(255 255 255 / 0.5), rgb(70 96 168 / 0.22));
+  --g-solid: light-dark(#fbfcff, #141e38);
+  --g-line: light-dark(rgb(20 45 125 / 0.24), rgb(2 7 26 / 0.75));
+  --g-lit: light-dark(#ffffff, rgb(222 232 255 / 0.92));
+  --g-return: light-dark(rgb(255 255 255 / 0.95), rgb(190 209 255 / 0.55));
+  --g-side: light-dark(rgb(255 255 255 / 0.4), rgb(190 209 255 / 0.13));
+  --g-core: light-dark(color-mix(in srgb, var(--accent-base) 17%, transparent), rgb(146 177 255 / 0.15));
+  --g-bloom: light-dark(rgb(255 255 255 / 0.4), rgb(147 197 253 / 0.12));
+  --g-spark: light-dark(#ffffff, #e6f0ff);
+  --g-shadow: light-dark(rgb(20 45 125 / 0.15), rgb(1 5 20 / 0.5));
+  --g-gather: saturate(2.6) brightness(0.9);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --g-gather: saturate(1.05) brightness(1.4);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --g-gather: saturate(2.6) brightness(0.9);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --g-gather: saturate(1.05) brightness(1.4);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-on-glass: var(--ink-on-glass);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-mark: var(--mark);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-pill: var(--pill);
+  --color-chip: var(--chip);
+  --color-chip-ink: var(--chip-ink);
+  --color-footer: var(--footer);
+}
+
+html {
+  background: var(--page);
+}
+
 body {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
   font-family: 'IBM Plex Mono', monospace;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  /* Keeps focused elements clear of the fixed nav without moving where #links land. */
+  scroll-margin-top: 88px;
+}
+
+@layer components {
+  /* ---------- Background ---------- */
+  .page-light {
+    position: fixed;
+    z-index: -1;
+    left: -340px;
+    top: -340px;
+    width: 680px;
+    height: 680px;
+    pointer-events: none;
+    background: radial-gradient(
+      closest-side,
+      var(--light-core),
+      var(--light-mid) 46%,
+      color-mix(in srgb, var(--light-mid) 30%, transparent) 75%,
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 0.5s;
+    translate: var(--x, 0) var(--y, 0);
+  }
+  .lit-on .page-light {
+    opacity: 1;
+  }
+
+  /* Reaches past its section and fades, so sections meet without a hard line. */
+  .color-field {
+    position: absolute;
+    inset: -140px 0;
+    z-index: -2;
+    pointer-events: none;
+    mask-image: linear-gradient(transparent, #000 200px calc(100% - 200px), transparent);
+  }
+
+  /* Faint grid; the ::after copy is brighter and only shows inside the light. */
+  .line-grid,
+  .line-grid::after {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--c) var(--t), transparent var(--t)) 50% 0 / var(--s) var(--s),
+      linear-gradient(90deg, var(--c) var(--t), transparent var(--t)) 50% 0 / var(--s) var(--s);
+  }
+  .line-grid {
+    --c: var(--grid-line);
+    --t: 1px;
+    --s: 120px;
+    z-index: -1;
+    mask-image: linear-gradient(transparent, #000 180px calc(100% - 180px), transparent);
+  }
+  .line-grid::after {
+    --c: var(--grid-lit);
+    --t: 2px;
+    content: "";
+    opacity: 0;
+    transition: opacity 0.5s;
+    mask-image: radial-gradient(circle 300px at var(--lx, -999px) var(--ly, -999px), #000, transparent);
+  }
+  .lit-on .line-grid::after {
+    opacity: 1;
+  }
+
+  /* ---------- Glass ----------
+     Material approach adapted from Liquid Glass (MIT), see public/THIRD_PARTY_NOTICES.txt.
+     Fill and blur, edge and rim are siblings. The host itself must stay free of
+     filter, opacity and mask, or the blur can no longer see the page behind it.
+     --lx, --ly, --bend and --ring are set by src/scripts/glass.ts. */
+  .glass {
+    --blur: 1.5px;
+    position: relative;
+    isolation: isolate;
+    border-radius: 24px;
+    box-shadow:
+      0 0 0 1px var(--g-line),
+      0 18px 40px -14px var(--g-shadow),
+      0 2px 5px var(--g-shadow);
+  }
+  :root:not(.lit-on) .glass {
+    --g-bloom: transparent;
+    --g-spark: transparent;
+  }
+  .glass::before,
+  .glass::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .glass::before {
+    z-index: -1;
+    background:
+      radial-gradient(260px circle at var(--lx, -999px) var(--ly, -999px), var(--g-bloom), transparent 72%),
+      var(--g-fill);
+    -webkit-backdrop-filter: blur(var(--blur)) saturate(1.5);
+    backdrop-filter: var(--bend,) blur(var(--blur)) saturate(1.5);
+    box-shadow:
+      inset 0 0 14px 1px var(--g-core),
+      inset -5px -7px 14px -5px var(--g-core);
+  }
+  /* Rim: light from the upper left, with a weaker return on the opposite corner. */
+  .glass::after {
+    padding: 1.75px;
+    background:
+      radial-gradient(230px circle at var(--lx, -999px) var(--ly, -999px), var(--g-spark), transparent),
+      linear-gradient(135deg, var(--g-lit), var(--g-side) 32%, var(--g-side) 68%, var(--g-return));
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  /* Color behind the card, gathered along its curved edge. Fades out before any text. */
+  .glass-edge {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-backdrop-filter: var(--g-gather);
+    backdrop-filter: var(--g-gather);
+    mask: var(--ring) 0 0 / 100% 100%;
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass::before {
+      background: var(--g-solid);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glass::before {
+      background: var(--g-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+    .glass-edge {
+      display: none;
+    }
+  }
 }
