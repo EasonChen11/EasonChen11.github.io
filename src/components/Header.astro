@@ -1,78 +1,199 @@
 ---
 import { siteConfig } from "../config";
 
-const hasProjects = siteConfig.projects && siteConfig.projects.length > 0;
-const hasExperience = siteConfig.experience && siteConfig.experience.length > 0;
-const hasEducation = siteConfig.education && siteConfig.education.length > 0;
+const links = [
+  { id: "about", label: "About", show: true },
+  { id: "projects", label: "Projects", show: siteConfig.projects?.length > 0 },
+  { id: "experience", label: "Experience", show: siteConfig.experience?.length > 0 },
+  { id: "education", label: "Education", show: siteConfig.education?.length > 0 },
+].filter((link) => link.show);
 ---
 
-<header
-  id="header"
-  class="fixed top-0 left-0 right-0 z-50 hidden md:block transition-all duration-300"
->
-  <nav class="max-w-7xl mx-auto px-8 py-4">
-    <ul class="flex items-center gap-8 justify-center">
-      <li>
-        <a
-          href="#about"
-          class="text-gray-700 hover:text-black transition-colors font-medium"
-        >
-          About
-        </a>
-      </li>
+<header>
+  <nav id="nav" class="nav glass" aria-label="Main">
+    <i class="lens-bed" aria-hidden="true"></i>
+    <ul>
       {
-        hasProjects && (
+        links.map(({ id, label }) => (
           <li>
-            <a
-              href="#projects"
-              class="text-gray-700 hover:text-black transition-colors font-medium"
-            >
-              Projects
-            </a>
+            <a href={`#${id}`}>{label}</a>
           </li>
-        )
-      }
-      {
-        hasExperience && (
-          <li>
-            <a
-              href="#experience"
-              class="text-gray-700 hover:text-black transition-colors font-medium"
-            >
-              Experience
-            </a>
-          </li>
-        )
-      }
-      {
-        hasEducation && (
-          <li>
-            <a
-              href="#education"
-              class="text-gray-700 hover:text-black transition-colors font-medium"
-            >
-              Education
-            </a>
-          </li>
-        )
+        ))
       }
     </ul>
+    <i class="lens glass" aria-hidden="true"></i>
+    <button type="button" id="theme-toggle" aria-label="Dark mode">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"></path>
+      </svg>
+    </button>
   </nav>
 </header>
 
 <script>
-  window.addEventListener("scroll", () => {
-    const header = document.getElementById("header");
-    if (window.scrollY > 100) {
-      header?.classList.add("bg-white/80", "backdrop-blur-sm");
-    } else {
-      header?.classList.remove("bg-white/80", "backdrop-blur-sm");
+  const root = document.documentElement;
+  const toggle = document.getElementById("theme-toggle")!;
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : system.matches);
+  const showState = () => toggle.setAttribute("aria-pressed", String(isDark()));
+  toggle.addEventListener("click", () => {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    showState();
+    try {
+      localStorage.setItem("theme", root.dataset.theme);
+    } catch {
+      /* Storage is blocked: the choice lasts until the page reloads. */
     }
   });
+  system.addEventListener("change", showState);
+  showState();
 </script>
 
 <style>
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: var(--nav-extra, 0px);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  .nav {
+    --blur: 11px;
+    /* Denser than the cards: labels must stay readable over chips and headings. */
+    --g-fill: light-dark(rgb(255 255 255 / 0.68), rgb(17 26 50 / 0.76));
+    position: fixed;
+    z-index: 50;
+    top: 16px;
+    left: 50%;
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    height: 56px;
+    padding: 0 8px 0 12px;
+    border-radius: 28px;
+  }
+  .nav ul {
+    display: flex;
+    position: relative;
+    z-index: 1;
+  }
+  .nav a {
+    display: flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    font-weight: 600;
+    transition: color 0.2s;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-user-drag: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav a[aria-current] {
+    color: var(--accent-strong);
+  }
+  @media (hover: hover) {
+    .nav a:hover {
+      color: var(--accent-strong);
+    }
+  }
+
+  /* The selection is a second piece of glass. Its tint lies under the labels; the
+     lens lies over them, unfilled, so its edge bends the letters it passes.
+     src/scripts/glass.ts places and sizes both. */
+  .lens-bed,
+  .lens {
+    position: absolute;
+    left: 0;
+    top: var(--lens-y);
+    width: var(--lens-w);
+    height: var(--lens-h);
+    border-radius: 99px;
+    pointer-events: none;
+    transform: translate(var(--lens-x), -50%);
+  }
+  .nav:not(.ready) :is(.lens-bed, .lens) {
+    display: none;
+  }
+  .lens-bed {
+    background: light-dark(color-mix(in srgb, var(--accent-base) 12%, transparent), rgb(130 165 255 / 0.17));
+    opacity: calc(1 - 0.55 * var(--lift));
+  }
+  .lens {
+    z-index: 2;
+    box-shadow:
+      0 0 0 1px var(--g-line),
+      0 calc(2px + 6px * var(--lift)) calc(6px + 14px * var(--lift)) -2px var(--g-shadow);
+  }
+  .lens::before {
+    background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: var(--lens-bend, none);
+    box-shadow:
+      inset 0 0 6px var(--g-core),
+      inset -2px -3px 7px -2px var(--g-core);
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .lens::before {
+      backdrop-filter: none;
+    }
+  }
+
+  .nav button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: 4px;
+    border-radius: 22px;
+    cursor: pointer;
+  }
+  .nav button:hover {
+    color: var(--accent);
+  }
+  .nav svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  @media (max-width: 767px) {
+    .nav {
+      top: 10px;
+      width: calc(100% - 20px);
+      max-width: 440px;
+      min-height: 52px;
+      height: auto;
+      padding: 0 4px 0 6px;
+    }
+    /* Enlarged text that no longer fits one row moves on to the next. */
+    .nav ul {
+      flex: 1;
+      flex-wrap: wrap;
+    }
+    .nav li {
+      flex: 1 1 auto;
+    }
+    .nav a {
+      justify-content: center;
+      height: 40px;
+      padding: 0 2px;
+      font-size: 12px;
+    }
+    .nav button {
+      flex: none;
+      width: 40px;
+      height: 40px;
+      margin-left: 2px;
+    }
+  }
+  @media (max-width: 345px) {
+    .nav a {
+      font-size: 11px;
+    }
   }
 </style>

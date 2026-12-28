@@ -125,7 +125,8 @@ The template uses [Tabler Icons](https://tabler.io/icons) for all icons. If you 
 ```
 devportfolio/
 ├── public/
-│   └── favicon.svg          # Site favicon
+│   ├── favicon.svg          # Site favicon
+│   └── THIRD_PARTY_NOTICES.txt # License of adapted code
 ├── src/
 │   ├── components/          # Astro components
 │   │   ├── About.astro      # About section
@@ -137,6 +138,8 @@ devportfolio/
 │   │   └── Projects.astro   # Projects showcase
 │   ├── pages/
 │   │   └── index.astro      # Main page layout
+│   ├── scripts/
+│   │   └── glass.ts         # Glass refraction, pointer light, nav selection
 │   ├── styles/
 │   │   └── global.css       # Global styles
 │   └── config.ts            # Site configuration
